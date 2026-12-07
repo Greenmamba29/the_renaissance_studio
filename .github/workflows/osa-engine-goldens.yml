@@ -1,0 +1,157 @@
+# Engine goldens: re-record sourced engines' contracts where the real toolchain exists, and fail when the
+# committed golden disagrees. The workspace can only read upstream source; CI runs it for real.
+#
+# axolotl (osa-kit/jobs/axolotl):
+#   1. reproduce  — the static reference runner, re-run on the pinned tag, must reproduce the committed golden byte for byte.
+#   2. runtime    — install the pinned axolotl with real (CPU) torch and record `axolotl config-schema`.
+#   3. compare    — root keys, dataset fields and chat templates must agree (osa-kit/rea/compare-axolotl-schema.mjs).
+#   4. drift      — a newer upstream release is a warning: bump PIN and re-record the golden in a PR.
+name: engine-goldens
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "osa-kit/jobs/axolotl/**"
+      - "osa-kit/rea/reference/axolotl-schema.py"
+      - "osa-kit/rea/reference/axolotl-schema-deps.py"
+      - "osa-kit/rea/compare-axolotl-schema.mjs"
+      - ".github/workflows/osa-engine-goldens.yml"
+  pull_request:
+    paths:
+      - "osa-kit/jobs/axolotl/**"
+      - "osa-kit/rea/reference/axolotl-schema.py"
+      - "osa-kit/rea/reference/axolotl-schema-deps.py"
+      - "osa-kit/rea/compare-axolotl-schema.mjs"
+      - ".github/workflows/osa-engine-goldens.yml"
+  schedule:
+    - cron: "41 7 * * 1" # weekly (Mon 07:41 UTC): upstream drift + schema re-check
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  axolotl-schema:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GOLDEN: osa-kit/jobs/axolotl/golden/schema.golden.json
+    steps:
+      - uses: actions/checkout@v4
+      # 3.13 matches the interpreter that recorded the golden: ast.unparse output can differ across versions.
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Read pin
+        run: |
+          tag=$(awk '/^axolotl-ai-cloud\/axolotl/{print $2}' osa-kit/jobs/axolotl/upstream/PIN)
+          sha=$(awk '/^axolotl-ai-cloud\/axolotl/{print $3}' osa-kit/jobs/axolotl/upstream/PIN)
+          if [ -z "$tag" ] || [ -z "$sha" ]; then echo "::error::cannot read axolotl pin from upstream/PIN"; exit 1; fi
+          { echo "AXO_TAG=$tag"; echo "AXO_VERSION=${tag#v}"; echo "AXO_SHA=$sha"; } >> "$GITHUB_ENV"
+
+      - name: 1. Reproduce the static golden
+        run: |
+          git clone --depth 1 --branch "$AXO_TAG" https://github.com/axolotl-ai-cloud/axolotl /tmp/axolotl
+          got=$(git -C /tmp/axolotl rev-parse HEAD)
+          [ "$got" = "$AXO_SHA" ] || { echo "::error::tag $AXO_TAG now points at $got, pin says $AXO_SHA (tag moved upstream)"; exit 1; }
+          pin=$(python3 -c "import json;print(json.load(open('$GOLDEN'))['pin'])")
+          python3 -I osa-kit/rea/reference/axolotl-schema.py /tmp/axolotl "$pin" > /tmp/static.json
+          if ! cmp -s /tmp/static.json "$GOLDEN"; then
+            echo "::error title=static golden::reference runner output differs from the committed golden at $AXO_TAG"
+            diff <(python3 -m json.tool --sort-keys /tmp/static.json) <(python3 -m json.tool --sort-keys "$GOLDEN") | head -40
+            exit 1
+          fi
+          echo "static golden reproduced at $AXO_TAG"
+
+      - name: Free disk for torch
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h / | tail -1
+
+      # A plain `pip install axolotl` pulls GPU-only wheels (xformers >= 0.0.33 has no CPU build: first run
+      # 40002718576). config-schema needs only its import chain, so install exactly that, at axolotl's own
+      # pins (derived from upstream pyproject.toml by axolotl-schema-deps.py), then axolotl with --no-deps.
+      - name: 2. Install pinned axolotl (CPU torch, schema import chain only)
+        run: |
+          fail() { msg=$(tail -c 1500 /tmp/install.log | tr '\n' ' ' | sed 's/%/%25/g'); echo "::error title=axolotl install ($1)::$msg"; exit 1; }
+          python -m pip install -q uv
+          uv venv /tmp/axo-venv --python 3.12 > /tmp/install.log 2>&1 || fail venv
+          PY=/tmp/axo-venv/bin/python
+          torchspec=$(python3 -I -c "import tomllib,sys;d=tomllib.load(open(sys.argv[1],'rb'));print(next(x.split(';')[0].strip() for x in d['project']['dependencies'] if x.startswith('torch>') or x.startswith('torch=') or x.startswith('torch<')))" /tmp/axolotl/pyproject.toml)
+          echo "torch spec: $torchspec"
+          uv pip install --python $PY --extra-index-url https://download.pytorch.org/whl/cpu "$torchspec" >> /tmp/install.log 2>&1 || fail torch
+          echo "torch==$($PY -c 'import importlib.metadata as m;print(m.version("torch"))')" > /tmp/constraints.txt
+          python3 -I osa-kit/rea/reference/axolotl-schema-deps.py /tmp/axolotl > /tmp/schema-reqs.txt
+          cat /tmp/schema-reqs.txt
+          uv pip install --python $PY -c /tmp/constraints.txt -r /tmp/schema-reqs.txt >> /tmp/install.log 2>&1 || fail deps
+          uv pip install --python $PY --no-deps "axolotl==$AXO_VERSION" >> /tmp/install.log 2>&1 || fail axolotl
+          $PY -c "import importlib.metadata as m; print('axolotl', m.version('axolotl'), 'torch', m.version('torch'))"
+
+      - name: 3. Record runtime schema
+        run: |
+          set +e
+          /tmp/axo-venv/bin/axolotl config-schema > /tmp/config-schema.out 2> /tmp/schema.err
+          code=$?
+          set -e
+          esc() { tr '\n' ' ' | sed 's/%/%25/g'; }
+          if [ $code -ne 0 ] || [ ! -s /tmp/config-schema.out ]; then
+            echo "::error title=axolotl config-schema::exit $code; stderr: $(tail -c 1200 /tmp/schema.err | esc)"
+            exit 1
+          fi
+          # Upstream may print log lines before the JSON. Take the JSON document and report any preamble.
+          python3 -I - <<'PY'
+          import json, sys
+          raw = open("/tmp/config-schema.out", encoding="utf-8", errors="replace").read()
+          i = raw.find("{")
+          pre = raw[:i].strip() if i >= 0 else raw.strip()
+          def note(level, title, msg):
+              print(f"::{level} title={title}::" + msg.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+          if i < 0:
+              note("error", "config-schema output", "no JSON object in stdout. First 800 chars: " + raw[:800])
+              sys.exit(1)
+          try:
+              doc, end = json.JSONDecoder().raw_decode(raw[i:])
+          except json.JSONDecodeError as e:
+              note("error", "config-schema output", f"JSON parse failed at char {e.pos}: {e.msg}. Around it: " + raw[i:][max(0, e.pos - 300): e.pos + 300])
+              sys.exit(1)
+          post = raw[i + end:].strip()
+          if pre or post:
+              note("warning", "config-schema output", f"stdout had {len(pre)} chars before and {len(post)} after the JSON. Before: {pre[:400]}")
+          json.dump(doc, open("/tmp/runtime-schema.json", "w"))
+          props = doc.get("properties", {})
+          print(len(props), "root properties;", "fallback shape" if "_note" in doc else "full JSON schema")
+          PY
+          # At v0.21.0 config-schema falls back to its simplified shape (no $defs), so record the two nested
+          # contracts the product uses straight from the installed package: SFTDataset fields, ChatTemplate names.
+          /tmp/axo-venv/bin/python -I - <<'PY' > /tmp/defs.json
+          import json
+          from axolotl.utils.schemas.datasets import SFTDataset
+          from axolotl.utils.schemas.enums import ChatTemplate
+          print(json.dumps({
+              "SFTDataset": {"properties": {k: {} for k in SFTDataset.model_fields}},
+              "ChatTemplate": {"enum": [m.name for m in ChatTemplate]},
+          }))
+          PY
+          python3 -I - <<'PY'
+          import json
+          doc = json.load(open("/tmp/runtime-schema.json"))
+          defs = json.load(open("/tmp/defs.json"))
+          doc.setdefault("$defs", {}).update(defs)
+          json.dump(doc, open("/tmp/runtime-schema.json", "w"))
+          print(len(defs["SFTDataset"]["properties"]), "dataset fields;", len(defs["ChatTemplate"]["enum"]), "chat templates (from the installed package)")
+          PY
+
+      - name: 4. Compare runtime schema with golden
+        run: node osa-kit/rea/compare-axolotl-schema.mjs /tmp/runtime-schema.json "$GOLDEN"
+
+      - name: 5. Upstream drift (warning)
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          latest=$(gh api repos/axolotl-ai-cloud/axolotl/releases/latest --jq .tag_name 2>/dev/null || echo "")
+          if [ -n "$latest" ] && [ "$latest" != "$AXO_TAG" ]; then
+            echo "::warning title=axolotl drift::upstream released $latest; pin is $AXO_TAG. Bump upstream/PIN, re-record the golden, review the diff in a PR."
+          else
+            echo "pin $AXO_TAG is the latest release"
+          fi

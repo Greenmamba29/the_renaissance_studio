@@ -1,0 +1,180 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * The Renaissance design system: lapis ground and gold leaf, the pigments of the original Renaissance,
+ * applied to a live wholesale floor. Tokens are defined once in :root / .dark and mapped to Tailwind
+ * utilities in @theme inline. gold = the agent and money moments; live = on-air red.
+ */
+
+@theme inline {
+  --font-sans: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-brand-gold: var(--brand-gold);
+  --color-live: var(--live);
+  --color-live-foreground: var(--live-foreground);
+  --color-stage: var(--stage);
+  --color-stage-foreground: var(--stage-foreground);
+  --color-overlay: var(--overlay);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: #f6f4ee;
+  --foreground: #0b1430;
+  --card: #ffffff;
+  --card-foreground: #0b1430;
+  --popover: #ffffff;
+  --popover-foreground: #0b1430;
+  --primary: #13286e;
+  --primary-foreground: #ffffff;
+  --secondary: #ebe7dc;
+  --secondary-foreground: #0b1430;
+  --muted: #ebe7dc;
+  --muted-foreground: #4a5373;
+  --accent: #fbefd2;
+  --accent-foreground: #0b1430;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --border: #dcd6c6;
+  --input: #cfc8b5;
+  --ring: #13286e;
+  --success: #17702f;
+  --success-foreground: #ffffff;
+  --warning: #855409;
+  --danger: #b3261e;
+  --danger-foreground: #ffffff;
+  --gold: #e0a82e;
+  --gold-foreground: #0b1430;
+  --brand-gold: #855409;
+  --live: #c2311f;
+  --live-foreground: #ffffff;
+  --stage: #0a163f;
+  --stage-foreground: #f6f1e7;
+  --overlay: #0b143099;
+  --sidebar: #13286e;
+  --sidebar-foreground: #f6f1e7;
+  --sidebar-primary: #e0a82e;
+  --sidebar-primary-foreground: #0b1430;
+  --sidebar-accent: #1d3a93;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2a438c;
+  --sidebar-ring: #e0a82e;
+}
+
+.dark {
+  --background: #0a1230;
+  --foreground: #f2eee4;
+  --card: #111c45;
+  --card-foreground: #f2eee4;
+  --popover: #111c45;
+  --popover-foreground: #f2eee4;
+  --primary: #a9bbff;
+  --primary-foreground: #0a1230;
+  --secondary: #1a2654;
+  --secondary-foreground: #f2eee4;
+  --muted: #1a2654;
+  --muted-foreground: #b7bfd8;
+  --accent: #3a2e0c;
+  --accent-foreground: #f2eee4;
+  --destructive: #ff8a80;
+  --destructive-foreground: #0a1230;
+  --border: #2a3770;
+  --input: #34427e;
+  --ring: #f3c75a;
+  --success: #5ccf95;
+  --success-foreground: #0a1230;
+  --warning: #f3c75a;
+  --danger: #ff8a80;
+  --danger-foreground: #0a1230;
+  --gold: #f3c75a;
+  --gold-foreground: #0a1230;
+  --brand-gold: #f3c75a;
+  --live: #ff6b5b;
+  --live-foreground: #0a1230;
+  --stage: #050b24;
+  --stage-foreground: #f6f1e7;
+  --overlay: #050b24bb;
+  --sidebar: #0d1738;
+  --sidebar-foreground: #f2eee4;
+  --sidebar-primary: #f3c75a;
+  --sidebar-primary-foreground: #0a1230;
+  --sidebar-accent: #1a2654;
+  --sidebar-accent-foreground: #f2eee4;
+  --sidebar-border: #2a3770;
+  --sidebar-ring: #f3c75a;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}

@@ -1,0 +1,14 @@
+node_modules
+dist
+.output
+.vinxi
+pnpm-lock.yaml
+package-lock.json
+bun.lock
+routeTree.gen.ts
+src/core/hil.ts
+src/core/tokens.ts
+src/core/jev.ts
+osa-kit/core/
+src/core/api/*/schema.ts
+src/routeTree.gen.ts

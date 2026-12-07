@@ -1,0 +1,133 @@
+diff --git a/lib/parse.js b/lib/parse.js
+index 29207512c60183b4bb9bf5112be3b9b5f4a9a9fd..57add3a55b89a276a934be3e8535e5b9b69281df 100644
+--- a/lib/parse.js
++++ b/lib/parse.js
+@@ -270,6 +270,105 @@ const getStarExtglobSequenceChars = pattern => {
+   return chars;
+ };
+ 
++/**
++ * Returns true when a single-branch repeated extglob body is "self-absorbing":
++ * it contains a top-level `*` and can only ever match characters inside one
++ * path segment. For such a body `B`, every concatenation `BB...B` is itself a
++ * match of `B` (the `*` absorbs the joins), so `+(B)` matches exactly what
++ * `@(B)` matches and `*(B)` matches exactly what `?(B)` matches. Dropping the
++ * redundant outer quantifier removes the nested `(?:...[^/]*?...)+` regex that
++ * backtracks catastrophically (GHSA-fc5q-39xc-vjpf), without changing results.
++ */
++
++const isSelfAbsorbingBranch = branch => {
++  let bracket = false;
++  let escaped = false;
++  let sawStar = false;
++
++  if (branch === '' || branch[0] === '!') {
++    return false;
++  }
++
++  for (let i = 0; i < branch.length; i++) {
++    const ch = branch[i];
++
++    if (escaped === true) {
++      // An escaped separator could let the body span segments.
++      if (ch === '/' || ch === '\\') return false;
++      escaped = false;
++      continue;
++    }
++
++    if (ch === '\\') {
++      escaped = true;
++      continue;
++    }
++
++    if (bracket === true) {
++      if (ch === ']') {
++        bracket = false;
++      } else if (ch === '/' || ch === '[') {
++        return false;
++      }
++      continue;
++    }
++
++    if (ch === '[') {
++      // Negated brackets and POSIX classes such as [[:punct:]] can match "/".
++      if (branch[i + 1] === '!' || branch[i + 1] === '^' || branch[i + 1] === ':') {
++        return false;
++      }
++      bracket = true;
++      continue;
++    }
++
++    if (/[/(){}|"]/.test(ch)) {
++      return false;
++    }
++
++    if (ch === '*') {
++      // `**` is a globstar and can cross path separators.
++      if (branch[i + 1] === '*') return false;
++      sawStar = true;
++    }
++  }
++
++  return sawStar && bracket === false && escaped === false;
++};
++
++// Strip `@(...)` wrappers that span the whole branch: `@(B)` matches exactly `B`.
++const unwrapAtExtglob = branch => {
++  let value = branch;
++
++  while (value.startsWith('@(') && value.endsWith(')')) {
++    let depth = 0;
++    let closes = -1;
++    let escaped = false;
++
++    for (let i = 1; i < value.length; i++) {
++      const ch = value[i];
++      if (escaped === true) {
++        escaped = false;
++      } else if (ch === '\\') {
++        escaped = true;
++      } else if (ch === '(') {
++        depth++;
++      } else if (ch === ')' && --depth === 0) {
++        closes = i;
++        break;
++      }
++    }
++
++    if (closes !== value.length - 1) {
++      break;
++    }
++
++    value = value.slice(2, -1).trim();
++  }
++
++  return value;
++};
++
+ const repeatedExtglobRecursion = pattern => {
+   let depth = 0;
+   let value = pattern.trim();
+@@ -296,6 +395,10 @@ const analyzeRepeatedExtglob = (body, options) => {
+ 
+   const branches = splitTopLevel(body).map(branch => branch.trim());
+ 
++  if (branches.length === 1 && isSelfAbsorbingBranch(unwrapAtExtglob(branches[0]))) {
++    return { risky: false, collapse: true };
++  }
++
+   if (branches.length > 1) {
+     if (
+       branches.some(branch => branch === '') ||
+@@ -568,6 +671,11 @@ const parse = (input, options) => {
+     let output = token.close + (opts.capture ? ')' : '');
+     let rest;
+ 
++    if ((token.type === 'plus' || token.type === 'star') && analysis.collapse === true) {
++      // `+(B)` -> `@(B)` and `*(B)` -> `?(B)` for self-absorbing bodies (see isSelfAbsorbingBranch).
++      output = (token.type === 'plus' ? ')' : ')?') + (opts.capture ? ')' : '');
++    }
++
+     if (token.type === 'negate') {
+       let extglobStar = star;
+ 

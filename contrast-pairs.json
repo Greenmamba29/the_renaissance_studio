@@ -1,0 +1,13 @@
+[
+  ["gold-fg / gold (agent cards, CTA)", "gold-foreground", "gold"],
+  ["brand-gold / card (money labels)", "brand-gold", "card"],
+  ["live-fg / live (LIVE badge)", "live-foreground", "live"],
+  ["stage-fg / stage (show stage)", "stage-foreground", "stage"],
+  ["sidebar-fg / sidebar", "sidebar-foreground", "sidebar"],
+  ["sidebar-primary-fg / sidebar-primary", "sidebar-primary-foreground", "sidebar-primary"],
+  ["sidebar-accent-fg / sidebar-accent", "sidebar-accent-foreground", "sidebar-accent"],
+  ["success-fg / success", "success-foreground", "success"],
+  ["danger-fg / danger", "danger-foreground", "danger"],
+  ["warning / card", "warning", "card"],
+  ["danger / card", "danger", "card"]
+]
