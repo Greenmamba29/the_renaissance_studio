@@ -210,6 +210,18 @@ with sync_playwright() as p:
     check("13. Go Live: Zoom source, add Twitch, restream waits for feed + note, stop one", t13)
     page.screenshot(path=f"{SHOTS}/13-go-live.png", full_page=True)
 
+    def t14():
+        # Regression: a component redirect on "/" raced the onboarding redirect and froze the tab.
+        ctx2 = b.new_context()
+        p2 = ctx2.new_page()
+        p2.goto(BASE + "/", wait_until="networkidle", timeout=20000)
+        p2.wait_for_url("**/welcome", timeout=5000)
+        assert p2.evaluate("1+1") == 2
+        ctx2.close()
+        page.goto(BASE + "/", wait_until="networkidle")
+        page.wait_for_url("**/floor", timeout=5000)
+    check("14. The root URL sends new visitors to /welcome and members to /floor", t14)
+
     # ---------------- STANDARD CHECKS (mobile + PWA) ----------------
     m = b.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     watch(m)

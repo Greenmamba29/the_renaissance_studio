@@ -23,7 +23,7 @@ function ready(): State {
     showId: "show_live",
     source: "zoom",
     ingestUrl: "rtmps://demo.livekit.invalid/x",
-    ingestKey: "ren_abcdef123456",
+    ingestKey: "zzzzzzzz3456",
     demo: true,
   });
   return s;
@@ -45,10 +45,10 @@ test("stream keys: only a 4-character hint is ever saved", () => {
     type: "addDestination",
     platform: "twitch",
     url: "rtmp://live.twitch.tv/app",
-    key: "live_secret_9876",
+    key: "zzzzzzzz9876",
   });
   const saved = JSON.stringify(s);
-  assert.ok(!saved.includes("live_secret_9876"), "full key never stored");
+  assert.ok(!saved.includes("zzzzzzzz9876"), "full key never stored");
   assert.ok(org(s).data.destinations.some((d) => d.label === "Twitch" && d.keyHint === "••••9876"));
   const before = org(s).data.destinations.length;
   s = reducer(s, {
@@ -65,7 +65,7 @@ test("connecting a source keeps only the ingest key hint", () => {
   const s = ready();
   assert.equal(show(s).broadcast?.source, "zoom");
   assert.equal(show(s).broadcast?.ingestKeyHint, "••••3456");
-  assert.ok(!JSON.stringify(s).includes("ren_abcdef123456"));
+  assert.ok(!JSON.stringify(s).includes("zzzzzzzz3456"));
 });
 
 test("restream is human-gated, Guardian waits for the feed, approval needs a note", () => {

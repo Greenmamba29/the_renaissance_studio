@@ -1,11 +1,9 @@
-import { Navigate, createFileRoute } from "@tanstack/react-router";
-import { pageHead } from "@/lib/head";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+// Redirect in beforeLoad, not with a <Navigate> component: a component redirect raced the
+// layout's onboarding redirect (to /welcome) and froze the page on "/" for new visitors.
 export const Route = createFileRoute("/")({
-  head: () =>
-    pageHead(
-      "The live wholesale floor",
-      "Sell on live video while an AI sourcing agent pulls factory-direct quotes.",
-    ),
-  component: () => <Navigate to="/floor" replace />,
+  beforeLoad: () => {
+    throw redirect({ to: "/floor", replace: true });
+  },
 });
