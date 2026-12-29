@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Renaissance: the live wholesale floor</title>
+    <meta name="description" content="Sell wholesale on live video while a sourcing agent looks for factory prices as you talk. Join the waitlist for early access." />
+    <meta property="og:title" content="The Renaissance: the live wholesale floor" />
+    <meta property="og:description" content="Sell wholesale on live video while a sourcing agent looks for factory prices as you talk. Join the waitlist." />
+    <link rel="canonical" href="https://renaissance-waitlist.vercel.app/" />
+    <meta name="theme-color" content="#13286e" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#join">Skip to the waitlist form</a>
+    <header class="bar">
+      <a class="logo" href="/"><img src="/favicon.svg" alt="" width="36" height="36" />The Renaissance</a>
+      <a class="jump" href="#join">Join the waitlist</a>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="copy">
+          <h1>The live wholesale floor</h1>
+          <p class="lede">Sell pallets and case packs on live video. While you talk, a sourcing agent listens for the item, the quantity and the target price, and looks for a better factory price before the call ends.</p>
+          <p class="lede"><a class="cta" href="#join">Join the waitlist</a></p>
+          <p class="when">We’re building it now. Early access starts in 2027, wholesalers first.</p>
+        </div>
+        <figure>
+          <div id="stage" class="stage" tabindex="0" role="group" aria-label="A pallet of cartons being stacked. Use the left and right arrow keys to turn it.">
+            <img src="/poster.webp" alt="" width="1000" height="860" />
+          </div>
+          <div class="ask">
+            <label for="cases">Cases on the pallet</label>
+            <input id="cases" type="range" min="8" max="40" step="8" value="40" />
+            <output id="heard" for="cases">“Can you do 40 cases?”</output>
+          </div>
+        </figure>
+      </section>
+
+      <section class="call" aria-labelledby="how">
+        <h2 id="how">One call, from pitch to purchase order</h2>
+        <ol>
+          <li><h3>Go live</h3><p>Show buyers your lots, pallets and case packs on video, the way you already sell.</p></li>
+          <li><h3>The agent listens</h3><p>When a buyer names an item, a quantity and a price, the agent searches for factory-direct options and puts a price to beat on your screen.</p></li>
+          <li><h3>You approve</h3><p>The agent drafts the quote. Nothing reaches a buyer or a factory until you say yes.</p></li>
+          <li><h3>Sample, then order</h3><p>Book the sample during the call. Place the supply order when the sample is right.</p></li>
+        </ol>
+      </section>
+
+      <section class="join">
+        <div class="who">
+          <h2>Who gets in first</h2>
+          <h3>Wholesalers and distributors</h3>
+          <p>Sell this show’s lots while you find supply for the next one.</p>
+          <h3>Creators who sell wholesale</h3>
+          <p>For when your audience is growing faster than your inventory.</p>
+          <h3>Small business buyers</h3>
+          <p>Next in line. Buy in bulk on a call and see a sample before you commit.</p>
+        </div>
+        <div id="join" class="card" tabindex="-1">
+          <form id="wl" novalidate>
+            <h2>Get early access</h2>
+            <div class="grid">
+              <div class="full"><label for="email">Work email</label><input id="email" name="email" type="email" autocomplete="email" required aria-describedby="err" /></div>
+              <div class="full">
+                <label for="role">I am a</label>
+                <select id="role" name="role" required aria-describedby="err">
+                  <option value="">Choose one</option>
+                  <option value="wholesaler">Wholesaler or distributor</option>
+                  <option value="creator_wholesaler">Creator who sells wholesale</option>
+                  <option value="small_business">Small business buyer</option>
+                  <option value="large_company">Large company buyer</option>
+                  <option value="other">Something else</option>
+                </select>
+              </div>
+              <div><label for="name">Name <span>(optional)</span></label><input id="name" name="name" autocomplete="name" /></div>
+              <div><label for="company">Company <span>(optional)</span></label><input id="company" name="company" autocomplete="organization" /></div>
+              <div>
+                <label for="volume_band">Monthly volume <span>(optional)</span></label>
+                <select id="volume_band" name="volume_band">
+                  <option value="">Prefer not to say</option>
+                  <option value="under_10k">Under $10k</option>
+                  <option value="10k_50k">$10k to $50k</option>
+                  <option value="50k_250k">$50k to $250k</option>
+                  <option value="250k_1m">$250k to $1M</option>
+                  <option value="over_1m">Over $1M</option>
+                </select>
+              </div>
+              <div><label for="categories">What you trade <span>(optional)</span></label><input id="categories" name="categories" placeholder="Apparel, food service" /></div>
+            </div>
+            <div class="trap" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off" /></div>
+            <button type="submit">Join the waitlist</button>
+            <p class="err" id="err" role="alert"></p>
+            <p class="fine">We’ll only use this to contact you about early access.</p>
+          </form>
+        </div>
+      </section>
+    </main>
+    <footer><p>© 2026 The Renaissance</p></footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
