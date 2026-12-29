@@ -5,22 +5,5 @@
       "source": "/api/:path*",
       "destination": "https://the-renaissance-waitlist.netlify.app/api/:path*"
     }
-  ],
-  "headers": [
-    {
-      "source": "/(.*)",
-      "has": [
-        {
-          "type": "host",
-          "value": ".*\\.vercel\\.app"
-        }
-      ],
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    }
   ]
 }
